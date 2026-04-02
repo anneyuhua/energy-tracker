@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>能量日誌</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EFECE6;
+  --surface: #F9F7F3;
+  --ink: #1E1B16;
+  --ink-2: #5A5449;
+  --ink-3: #A09890;
+  --accent: #B85C2A;
+  --accent-soft: #F2E5DB;
+  --focus: #2A6B8C;
+  --focus-soft: #DCF0F5;
+  --emotion: #6B4DAA;
+  --emotion-soft: #EDE5F5;
+  --run: #2A8C5C;
+  --run-soft: #DDF5EC;
+  --social: #8C3A6B;
+  --social-soft: #F5DDF0;
+  --good: #2A8C5C;
+  --ok: #8C7A2A;
+  --low: #B85C2A;
+  --border: #E0D9CE;
+  --shadow: 0 2px 12px rgba(30,27,22,0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+.nav {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.nav-btn {
+  flex: 1;
+  padding: 14px 8px;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s;
+}
+.nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.section { display: none; padding: 20px 16px; max-width: 580px; margin: 0 auto; }
+.section.active { display: block; }
+.page-date { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.page-title { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 300; line-height: 1.2; margin-bottom: 20px; }
+.page-title em { font-style: italic; color: var(--accent); }
+.day-badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.day-badge {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+  color: var(--ink-2);
+}
+.day-badge:hover { border-color: var(--accent); }
+.day-badge.active { background: var(--accent); border-color: var(--accent); color: white; }
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.card-label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.slot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.slot-card {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+  text-align: left;
+}
+.slot-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.slot-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.slot-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.slot-icon { font-size: 16px; }
+.slot-time-label { font-size: 10px; color: var(--ink-3); }
+.slot-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+.slot-desc { font-size: 11px; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+.slot-card.active .slot-name { color: var(--accent); }
+.morning-activity-section {
+  background: var(--run-soft);
+  border: 1.5px solid #B0DDD0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.activity-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.act-tag {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  border: 1.5px solid #B0DDD0;
+  background: white;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+  color: var(--ink-2);
+}
+.act-tag:hover { border-color: var(--run); }
+.act-tag.selected { background: var(--run); border-color: var(--run); color: white; font-weight: 500; }
+.five-scale { display: flex; gap: 6px; margin-bottom: 6px; }
+.scale-btn {
+  flex: 1;
+  height: 44px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-3);
+  transition: all 0.12s;
+  font-family: inherit;
+}
+.scale-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.scale-btn.sel-focus { background: var(--focus); border-color: var(--focus); color: white; }
+.scale-btn.sel-emotion { background: var(--emotion); border-color: var(--emotion); color: white; }
+.scale-btn.sel-social { background: var(--social); border-color: var(--social); color: white; }
+.scale-ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-3); padding: 0 2px; }
+.emo-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.emo-tag {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+  color: var(--ink-2);
+}
+.emo-tag:hover { border-color: var(--emotion); }
+.emo-tag.selected { background: var(--emotion-soft); border-color: var(--emotion); color: var(--emotion); font-weight: 500; }
+textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  resize: none;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.15s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--ink-3); }
+.submit-btn {
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 4px;
+}
+.submit-btn:hover { background: #9A4D22; transform: translateY(-1px); }
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+.summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.summary-card label { display: block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.summary-val { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 300; color: var(--ink); }
+.summary-val.good { color: var(--good); }
+.summary-val.ok { color: var(--ok); }
+.summary-val.low { color: var(--low); }
+.log-entry { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; }
+.log-entry-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.log-slot-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.log-time-small { font-size: 11px; color: var(--ink-3); }
+.log-bars { display: flex; flex-direction: column; gap: 7px; margin-bottom: 6px; }
+.bar-row { display: flex; align-items: center; gap: 8px; }
+.bar-name { font-size: 11px; color: var(--ink-3); width: 32px; flex-shrink: 0; }
+.bar-track { flex: 1; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(.16,1,.3,1); }
+.bar-fill.f { background: var(--focus); }
+.bar-fill.e { background: var(--emotion); }
+.bar-fill.s { background: var(--social); }
+.bar-val { font-size: 12px; font-weight: 600; color: var(--ink); width: 14px; text-align: right; }
+.log-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.meta-chip { font-size: 11px; padding: 3px 9px; border-radius: 10px; }
+.chip-act { background: var(--run-soft); color: var(--run); }
+.chip-emo { background: var(--emotion-soft); color: var(--emotion); }
+.chip-note { background: var(--accent-soft); color: var(--accent); font-style: italic; }
+.insight-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+.insight-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 300; margin-bottom: 12px; color: var(--ink); }
+.insight-empty { text-align: center; color: var(--ink-3); font-size: 13px; padding: 30px 0; line-height: 1.8; }
+.heat-grid { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 5px; font-size: 12px; }
+.heat-header { text-align: center; color: var(--ink-3); padding: 0 4px 8px; font-weight: 600; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.heat-header:first-child { text-align: left; }
+.heat-label { color: var(--ink-2); padding: 4px 0; display: flex; align-items: center; font-size: 12px; }
+.heat-cell { border-radius: 6px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; }
+.act-insight { display: flex; flex-direction: column; gap: 8px; }
+.act-insight-row { display: flex; align-items: center; gap: 10px; }
+.act-insight-label { font-size: 12px; width: 100px; flex-shrink: 0; color: var(--ink-2); }
+.act-insight-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.act-insight-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+.act-insight-val { font-size: 12px; font-weight: 600; color: var(--ink); width: 30px; text-align: right; }
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--ink);
+  color: white;
+  padding: 10px 22px;
+  border-radius: 22px;
+  font-size: 13px;
+  transition: transform 0.3s cubic-bezier(.16,1,.3,1);
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.hidden { display: none !important; }
+.clear-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--ink-3);
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 20px;
+  display: block;
+  margin-left: auto;
+}
+.clear-btn:hover { color: var(--low); border-color: var(--low); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchTab('log', this)">記錄</button>
+  <button class="nav-btn" onclick="switchTab('history', this)">紀錄</button>
+  <button class="nav-btn" onclick="switchTab('insight', this)">洞察</button>
+</nav>
+
+<!-- LOG -->
+<div id="tab-log" class="section active">
+  <div class="page-date" id="headerDate"></div>
+  <div class="page-title">現在的<em>能量</em>如何？</div>
+
+  <div class="metric-card">
+    <div class="card-label"><span class="dot" style="background:var(--accent)"></span>今天是…</div>
+    <div class="day-badge-row">
+      <button class="day-badge" data-dtype="mon-tue" onclick="selectDayType(this)">週一二</button>
+      <button class="day-badge" data-dtype="wed-fri" onclick="selectDayType(this)">週三四五</button>
+      <button class="day-badge" data-dtype="weekend" onclick="selectDayType(this)">週末</button>
+    </div>
+  </div>
+
+  <div class="morning-activity-section hidden" id="morningActivitySection">
+    <div class="card-label" style="color:var(--run);margin-bottom:8px">🏃 早晨活動</div>
+    <div class="activity-tags" id="activityTags">
+      <button class="act-tag" onclick="toggleAct(this)">跑步 30min</button>
+      <button class="act-tag" onclick="toggleAct(this)">伸展 / 瑜珈</button>
+      <button class="act-tag" onclick="toggleAct(this)">冥想</button>
+      <button class="act-tag" onclick="toggleAct(this)">閱讀</button>
+      <button class="act-tag" onclick="toggleAct(this)">沒有特別活動</button>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="card-label"><span class="dot" style="background:var(--accent)"></span>這是哪個時段？</div>
+    <div class="slot-grid" id="slotGrid"></div>
+  </div>
+
+  <div class="metric-card">
+    <div class="card-label"><span class="dot" style="background:var(--focus)"></span>專注力 / 工作效率</div>
+    <div class="five-scale">
+      <button class="scale-btn" onclick="rate('focus',1,this)">1</button>
+      <button class="scale-btn" onclick="rate('focus',2,this)">2</button>
+      <button class="scale-btn" onclick="rate('focus',3,this)">3</button>
+      <button class="scale-btn" onclick="rate('focus',4,this)">4</button>
+      <button class="scale-btn" onclick="rate('focus',5,this)">5</button>
+    </div>
+    <div class="scale-ends"><span>渙散</span><span>心流</span></div>
+  </div>
+
+  <div class="metric-card">
+    <div class="card-label"><span class="dot" style="background:var(--emotion)"></span>情緒 / 心理狀態</div>
+    <div class="five-scale">
+      <button class="scale-btn" onclick="rate('emotion',1,this)">1</button>
+      <button class="scale-btn" onclick="rate('emotion',2,this)">2</button>
+      <button class="scale-btn" onclick="rate('emotion',3,this)">3</button>
+      <button class="scale-btn" onclick="rate('emotion',4,this)">4</button>
+      <button class="scale-btn" onclick="rate('emotion',5,this)">5</button>
+    </div>
+    <div class="scale-ends"><span>低落</span><span>充沛</span></div>
+    <div class="emo-tags" id="emoTags">
+      <button class="emo-tag" onclick="toggleEmo(this)">😤 焦慮</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">😐 平靜</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">😊 愉悅</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">😩 疲憊</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">🔥 亢奮</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">💡 清晰</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">😔 沮喪</button>
+      <button class="emo-tag" onclick="toggleEmo(this)">😶 麻木</button>
+    </div>
+  </div>
+
+  <div class="metric-card hidden" id="socialCard">
+    <div class="card-label"><span class="dot" style="background:var(--social)"></span>社交活動後的感受</div>
+    <div class="five-scale">
+      <button class="scale-btn" onclick="rate('social',1,this)">1</button>
+      <button class="scale-btn" onclick="rate('social',2,this)">2</button>
+      <button class="scale-btn" onclick="rate('social',3,this)">3</button>
+      <button class="scale-btn" onclick="rate('social',4,this)">4</button>
+      <button class="scale-btn" onclick="rate('social',5,this)">5</button>
+    </div>
+    <div class="scale-ends"><span>耗盡</span><span>充電</span></div>
+  </div>
+
+  <div class="metric-card">
+    <div class="card-label"><span class="dot" style="background:var(--accent)"></span>備註（選填）</div>
+    <textarea id="noteInput" rows="2" placeholder="今天發生了什麼影響能量？會議太多、睡不好、有個好消息…"></textarea>
+  </div>
+
+  <button class="submit-btn" onclick="submitLog()">記錄這個時段 →</button>
+</div>
+
+<!-- HISTORY -->
+<div id="tab-history" class="section">
+  <div class="page-title">能量<em>紀錄</em></div>
+  <div id="summaryGrid" class="summary-grid" style="display:none"></div>
+  <div id="historyContent"></div>
+  <div class="insight-empty" id="historyEmpty">還沒有任何紀錄<br>在「記錄」分頁完成第一筆吧 ✦</div>
+  <button class="clear-btn" onclick="clearAllLogs()">清除所有紀錄</button>
+</div>
+
+<!-- INSIGHT -->
+<div id="tab-insight" class="section">
+  <div class="page-title">能量<em>洞察</em></div>
+  <div id="insightContent"></div>
+  <div class="insight-empty" id="insightEmpty">累積 3 筆以上的記錄後<br>這裡會出現你的能量模式 ✦</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'energy-logs-v1';
+
+// Load from localStorage
+let logs = [];
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) logs = JSON.parse(saved);
+} catch(e) { logs = []; }
+
+function saveLogs() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); } catch(e) {}
+}
+
+const scores = { focus: null, emotion: null, social: null };
+let selectedSlot = null;
+let selectedDayType = null;
+
+const SLOTS = {
+  'mon-tue': [
+    { id:'wake',     icon:'🌅', name:'起床後',   time:'07:30–09:00', desc:'梳洗、早餐' },
+    { id:'commute',  icon:'🚌', name:'通勤中',   time:'09:00–10:00', desc:'50 分鐘車程' },
+    { id:'work-am',  icon:'💼', name:'上午工作', time:'10:00–13:00', desc:'第一個工作時段' },
+    { id:'lunch',    icon:'🍱', name:'午休',     time:'13:00–14:00', desc:'吃飯、休息' },
+    { id:'work-pm',  icon:'📊', name:'下午工作', time:'14:00–18:00', desc:'第二個工作時段' },
+    { id:'commute2', icon:'🚌', name:'回程通勤', time:'18:00–19:00', desc:'返家途中' },
+    { id:'overtime', icon:'🔦', name:'晚上加班', time:'18:00–21:00', desc:'留守或遠端加班' },
+    { id:'evening',  icon:'🌙', name:'傍晚',     time:'19:00–22:00', desc:'下班後時光' },
+    { id:'night',    icon:'💤', name:'睡前',     time:'22:00–',      desc:'放鬆、準備入睡' },
+  ],
+  'wed-fri': [
+    { id:'wake',     icon:'🌅', name:'起床後',   time:'07:30–08:00', desc:'梳洗、準備' },
+    { id:'run',      icon:'🏃', name:'晨跑',     time:'08:00–08:30', desc:'跑步 30 min' },
+    { id:'commute',  icon:'🚌', name:'通勤中',   time:'09:00–10:00', desc:'50 分鐘車程' },
+    { id:'work-am',  icon:'💼', name:'上午工作', time:'10:00–13:00', desc:'第一個工作時段' },
+    { id:'lunch',    icon:'🍱', name:'午休',     time:'13:00–14:00', desc:'吃飯、休息' },
+    { id:'work-pm',  icon:'📊', name:'下午工作', time:'14:00–18:00', desc:'第二個工作時段' },
+    { id:'commute2', icon:'🚌', name:'回程通勤', time:'18:00–19:00', desc:'返家途中' },
+    { id:'overtime', icon:'🔦', name:'晚上加班', time:'18:00–21:00', desc:'留守或遠端加班' },
+    { id:'evening',  icon:'🌙', name:'傍晚',     time:'19:00–22:00', desc:'下班後時光' },
+  ],
+  'weekend': [
+    { id:'morning',   icon:'☀️', name:'上午',     time:'07:30–11:00', desc:'輕鬆的早晨' },
+    { id:'midday',    icon:'🌤',  name:'中午',     time:'11:00–14:00', desc:'午餐時段' },
+    { id:'afternoon', icon:'🌿', name:'下午',     time:'14:00–17:00', desc:'活動或休息' },
+    { id:'social',    icon:'🥂', name:'社交時段', time:'17:00–21:00', desc:'聚餐、朋友、家人' },
+    { id:'night',     icon:'💤', name:'睡前',     time:'21:00–',      desc:'放鬆、充電' },
+  ],
+};
+
+// Init
+const now = new Date();
+document.getElementById('headerDate').textContent =
+  now.toLocaleDateString('zh-TW', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+
+const dow = now.getDay();
+if (dow === 1 || dow === 2) autoSelectDayType('mon-tue');
+else if (dow >= 3 && dow <= 5) autoSelectDayType('wed-fri');
+else autoSelectDayType('weekend');
+
+function autoSelectDayType(dtype) {
+  const btn = document.querySelector(`[data-dtype="${dtype}"]`);
+  if (btn) selectDayType(btn);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'history') renderHistory();
+  if (tab === 'insight') renderInsight();
+}
+
+function selectDayType(el) {
+  document.querySelectorAll('.day-badge').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedDayType = el.dataset.dtype;
+  selectedSlot = null;
+  renderSlots();
+  document.getElementById('morningActivitySection').classList.toggle('hidden', selectedDayType !== 'wed-fri');
+  document.getElementById('socialCard').classList.toggle('hidden', selectedDayType !== 'weekend');
+}
+
+function renderSlots() {
+  const grid = document.getElementById('slotGrid');
+  const slots = SLOTS[selectedDayType] || [];
+  grid.innerHTML = slots.map(s => `
+    <button class="slot-card" data-sid="${s.id}" onclick="selectSlot(this)">
+      <div class="slot-top">
+        <span class="slot-icon">${s.icon}</span>
+        <span class="slot-time-label">${s.time}</span>
+      </div>
+      <div class="slot-name">${s.name}</div>
+      <div class="slot-desc">${s.desc}</div>
+    </button>
+  `).join('');
+}
+
+function selectSlot(el) {
+  document.querySelectorAll('.slot-card').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedSlot = el.dataset.sid;
+}
+
+function rate(type, val, el) {
+  scores[type] = val;
+  const clsMap = { focus:'sel-focus', emotion:'sel-emotion', social:'sel-social' };
+  el.closest('.five-scale').querySelectorAll('.scale-btn').forEach(b =>
+    b.classList.remove('sel-focus','sel-emotion','sel-social')
+  );
+  el.classList.add(clsMap[type]);
+}
+
+function toggleAct(el) { el.classList.toggle('selected'); }
+function toggleEmo(el) { el.classList.toggle('selected'); }
+
+function submitLog() {
+  if (!selectedDayType) { showToast('請選擇今天是什麼日子'); return; }
+  if (!selectedSlot)    { showToast('請選擇時段'); return; }
+  if (!scores.focus)    { showToast('請評分專注力'); return; }
+  if (!scores.emotion)  { showToast('請評分情緒狀態'); return; }
+
+  const slotDef = SLOTS[selectedDayType].find(s => s.id === selectedSlot);
+  const activities = [...document.querySelectorAll('#activityTags .act-tag.selected')].map(t => t.textContent.trim());
+  const emoTags    = [...document.querySelectorAll('#emoTags .emo-tag.selected')].map(t => t.textContent.trim());
+  const note = document.getElementById('noteInput').value.trim();
+
+  logs.unshift({
+    dayType: selectedDayType,
+    slot: selectedSlot,
+    slotDef,
+    focus: scores.focus,
+    emotion: scores.emotion,
+    social: scores.social,
+    activities,
+    emoTags,
+    note,
+    date: new Date().toLocaleDateString('zh-TW', { month:'numeric', day:'numeric', weekday:'short' }),
+    time: new Date().toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' }),
+    ts: Date.now(),
+  });
+
+  saveLogs();
+  resetForm();
+  showToast('已記錄 ✓');
+}
+
+function resetForm() {
+  document.querySelectorAll('.slot-card').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('sel-focus','sel-emotion','sel-social'));
+  document.querySelectorAll('.act-tag, .emo-tag').forEach(b => b.classList.remove('selected'));
+  document.getElementById('noteInput').value = '';
+  scores.focus = null; scores.emotion = null; scores.social = null;
+  selectedSlot = null;
+}
+
+function clearAllLogs() {
+  if (!confirm('確定要清除所有紀錄嗎？')) return;
+  logs = [];
+  saveLogs();
+  renderHistory();
+  showToast('已清除');
+}
+
+function renderHistory() {
+  const container = document.getElementById('historyContent');
+  const empty     = document.getElementById('historyEmpty');
+  const grid      = document.getElementById('summaryGrid');
+
+  if (logs.length === 0) {
+    empty.style.display = 'block';
+    grid.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const avgF = (logs.reduce((a,l)=>a+l.focus,0)/logs.length).toFixed(1);
+  const avgE = (logs.reduce((a,l)=>a+l.emotion,0)/logs.length).toFixed(1);
+  const best = logs.reduce((a,b) => (a.focus+a.emotion > b.focus+b.emotion ? a : b));
+  const cc   = v => v>=4?'good':v<=2?'low':'ok';
+
+  grid.style.display = 'grid';
+  grid.innerHTML = `
+    <div class="summary-card"><label>平均專注</label><div class="summary-val ${cc(+avgF)}">${avgF}</div></div>
+    <div class="summary-card"><label>平均情緒</label><div class="summary-val ${cc(+avgE)}">${avgE}</div></div>
+    <div class="summary-card"><label>最佳時段</label><div class="summary-val" style="font-size:15px;padding-top:6px">${best.slotDef?.name||'-'}</div></div>
+  `;
+
+  container.innerHTML = logs.map(l => `
+    <div class="log-entry">
+      <div class="log-entry-top">
+        <div class="log-slot-name">${l.slotDef?.icon||'•'} ${l.slotDef?.name||l.slot}</div>
+        <div class="log-time-small">${l.date} ${l.time}</div>
+      </div>
+      <div class="log-bars">
+        <div class="bar-row">
+          <span class="bar-name">專注</span>
+          <div class="bar-track"><div class="bar-fill f" style="width:${l.focus*20}%"></div></div>
+          <span class="bar-val">${l.focus}</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-name">情緒</span>
+          <div class="bar-track"><div class="bar-fill e" style="width:${l.emotion*20}%"></div></div>
+          <span class="bar-val">${l.emotion}</span>
+        </div>
+        ${l.social ? `<div class="bar-row">
+          <span class="bar-name">社交</span>
+          <div class="bar-track"><div class="bar-fill s" style="width:${l.social*20}%"></div></div>
+          <span class="bar-val">${l.social}</span>
+        </div>` : ''}
+      </div>
+      <div class="log-meta">
+        ${l.activities.map(a=>`<span class="meta-chip chip-act">🏃 ${a}</span>`).join('')}
+        ${l.emoTags.map(t=>`<span class="meta-chip chip-emo">${t}</span>`).join('')}
+        ${l.note?`<span class="meta-chip chip-note">${l.note}</span>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderInsight() {
+  const container = document.getElementById('insightContent');
+  const empty     = document.getElementById('insightEmpty');
+
+  if (logs.length < 3) {
+    empty.style.display = 'block';
+    container.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const slotMap = {};
+  logs.forEach(l => {
+    if (!slotMap[l.slot]) slotMap[l.slot] = { name: l.slotDef?.name||l.slot, icon: l.slotDef?.icon||'', focus:[], emotion:[] };
+    slotMap[l.slot].focus.push(l.focus);
+    slotMap[l.slot].emotion.push(l.emotion);
+  });
+  const slotStats = Object.values(slotMap).map(s => ({
+    ...s,
+    avgF: (s.focus.reduce((a,b)=>a+b,0)/s.focus.length).toFixed(1),
+    avgE: (s.emotion.reduce((a,b)=>a+b,0)/s.emotion.length).toFixed(1),
+    combined: (s.focus.reduce((a,b)=>a+b,0)+s.emotion.reduce((a,b)=>a+b,0))/(s.focus.length*2),
+  })).sort((a,b)=>b.combined-a.combined);
+
+  const actMap = {};
+  logs.filter(l=>l.activities.length>0).forEach(l =>
+    l.activities.forEach(a => {
+      if (!actMap[a]) actMap[a] = { focus:[], emotion:[] };
+      actMap[a].focus.push(l.focus);
+      actMap[a].emotion.push(l.emotion);
+    })
+  );
+  const actStats = Object.entries(actMap).map(([name, d]) => ({
+    name,
+    avg: ((d.focus.reduce((a,b)=>a+b,0)+d.emotion.reduce((a,b)=>a+b,0))/(d.focus.length*2)).toFixed(1),
+  })).sort((a,b)=>b.avg-a.avg);
+
+  const heatColor = v => {
+    const n = parseFloat(v);
+    if (n >= 4) return '#2A8C5C';
+    if (n >= 3) return '#6B8C2A';
+    if (n >= 2) return '#8C7A2A';
+    return '#B85C2A';
+  };
+
+  container.innerHTML = `
+    <div class="insight-card">
+      <div class="insight-title">哪個時段能量最高？</div>
+      <div class="heat-grid">
+        <div class="heat-header">時段</div>
+        <div class="heat-header">專注</div>
+        <div class="heat-header">情緒</div>
+        ${slotStats.slice(0,6).map(s=>`
+          <div class="heat-label">${s.icon} ${s.name}</div>
+          <div class="heat-cell" style="background:${heatColor(s.avgF)}">${s.avgF}</div>
+          <div class="heat-cell" style="background:${heatColor(s.avgE)}">${s.avgE}</div>
+        `).join('')}
+      </div>
+    </div>
+    ${actStats.length > 0 ? `
+    <div class="insight-card">
+      <div class="insight-title">早晨活動對當天能量的影響</div>
+      <div class="act-insight">
+        ${actStats.map(a=>`
+          <div class="act-insight-row">
+            <span class="act-insight-label">${a.name}</span>
+            <div class="act-insight-bar">
+              <div class="act-insight-fill" style="width:${parseFloat(a.avg)/5*100}%;background:${heatColor(a.avg)}"></div>
+            </div>
+            <span class="act-insight-val">${a.avg}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--ink-3);margin-top:10px">數字 = 當日平均（專注＋情緒）÷ 2</div>
+    </div>` : ''}
+  `;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
